@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Arbor (phone version)**: add a batch of up to 500 plants of one kind in one go, each with its own code. Home
+  shows how many of each batch are alive and dead.
+- **Arbor (phone version)**: mark a tree dead with a date and a likely cause, or take the mark back. The tree keeps
+  its record and history, and is counted apart from the living.
+- **Arbor**: the tree list goes past 100 trees, with a button for the next 100.
 - **Docs**: Comprehensive long-term vision plan with use cases, personas, and module roadmaps in `docs/vision/`.
 - **Docs**: Open-source infrastructure files (`LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`).
 - **Core**: Multi-tenant database migrations (`projects`, `project_members`).

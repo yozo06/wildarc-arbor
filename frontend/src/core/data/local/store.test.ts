@@ -58,6 +58,19 @@ describe.each(makers)('LocalStore (%s)', (kind, make) => {
     expect((await store.byTree<{ id: number }>('health', 'T-1')).map(r => r.id).sort()).toEqual([1, 3])
   })
 
+  it('nextId reserves a run when given a count', async () => {
+    expect(await store.nextId('species', 5)).toBe(1)
+    expect(await store.nextId('species')).toBe(6)
+  })
+
+  it('addAll adds to several stores, or to none when a key is taken', async () => {
+    await store.addAll({ trees: [{ tree_code: 'A' }, { tree_code: 'B' }], activity: [{ id: 1, tree_code: 'A' }] })
+    expect(await store.all('trees')).toHaveLength(2)
+    await expect(store.addAll({ activity: [{ id: 2, tree_code: 'C' }], trees: [{ tree_code: 'C' }, { tree_code: 'A' }] })).rejects.toThrow()
+    expect((await store.all<Tree>('trees')).map(t => t.tree_code).sort()).toEqual(['A', 'B'])
+    expect(await store.all('activity')).toHaveLength(1)
+  })
+
   it('replaceAll swaps the named stores and leaves the others', async () => {
     await store.put<Tree>('trees', { tree_code: 'OLD-001' })
     await store.put<Species>('species', { id: 1, common_name: 'Mango' })

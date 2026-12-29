@@ -2,6 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import { getStore, writeMeta, type StoreName } from './store'
 import { fail } from './errors'
 import { getOwner, type LocalOwner } from './owner'
+import { localDate } from '../../dates'
 
 // The farm file: one zip holding farm.json and every photo as a JPEG under photos/. It is the one thing people
 // keep, so it carries a version number, and every later Arbor must still open version 1.
@@ -66,12 +67,6 @@ export function validateFarmData(json: unknown): FarmData {
     ...(d as FarmData),
     farm: { name: typeof d.farm?.name === 'string' ? d.farm.name : 'My farm' },
   }
-}
-
-/** YYYY-MM-DD in the person's own time zone, for file names they will recognise. */
-function localDate(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
 /**

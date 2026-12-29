@@ -14,6 +14,7 @@ export interface MapTree {
   coord_y?: number | string | null
   action: string
   status?: string
+  life_state?: string
   zone_code?: string | null
   health_score?: number | string | null
   height_m?: number | string | null
@@ -34,6 +35,9 @@ export type ColorMode = 'action' | 'health' | 'zone' | 'species'
 export type Point = [number, number]
 
 export const NEUTRAL_COLOR = '#9ca3af'
+/** Dead trees are one group of their own, whatever the map is coloured by. */
+export const DEAD_KEY = '(dead)'
+export const DEAD_COLOR = '#4B4B4B'
 export const HEALTH_BANDS = [
   { key: 'thriving', label: 'Thriving 9–10', min: 9, color: '#1E4D2B' },
   { key: 'good', label: 'Good 7–8', min: 7, color: '#86B36B' },
@@ -102,6 +106,7 @@ export function healthBand(score: unknown) {
 
 /** Grouping key of a tree under a colour mode. */
 export function keyFor(t: MapTree, mode: ColorMode): string {
+  if (t.life_state === 'dead') return DEAD_KEY
   if (mode === 'action') return t.action || 'pending'
   if (mode === 'health') return healthBand(t.health_score)?.key ?? 'unscored'
   if (mode === 'zone') return t.zone_code || 'none'
@@ -110,6 +115,12 @@ export function keyFor(t: MapTree, mode: ColorMode): string {
 
 /** Legend for the trees on the map: only groups that are present, with counts. */
 export function buildLegend(trees: MapTree[], mode: ColorMode): LegendItem[] {
+  const dead = trees.filter(t => t.life_state === 'dead').length
+  const items = legendOf(trees.filter(t => t.life_state !== 'dead'), mode)
+  return dead ? [...items, { key: DEAD_KEY, label: 'Dead', color: DEAD_COLOR, count: dead }] : items
+}
+
+function legendOf(trees: MapTree[], mode: ColorMode): LegendItem[] {
   const counts = new Map<string, number>()
   for (const t of trees) { const k = keyFor(t, mode); counts.set(k, (counts.get(k) || 0) + 1) }
 

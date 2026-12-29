@@ -1,5 +1,7 @@
 import toast from 'react-hot-toast'
+import * as batches from './batches'
 import * as farm from './farm'
+import * as life from './life'
 import * as logs from './logs'
 import * as owner from './owner'
 import * as photos from './photos'
@@ -32,6 +34,11 @@ export const getTree = withToast(farm.getTree)
 export const createTree = withToast(farm.createTree, true)
 export const updateTree = withToast(farm.updateTree, true)
 export const deleteTree = withToast(farm.deleteTree, true)
+export const markDead = withToast(life.markDead, true)
+export const markAlive = withToast(life.markAlive, true)
+export const createBatch = withToast(batches.createBatch, true)
+export const getBatches = withToast(batches.getBatches)
+export const previewBatch = batches.previewBatch
 export const getSpecies = withToast(farm.getSpecies)
 export const getEcosystemRoles = withToast(farm.getEcosystemRoles)
 export const createSpecies = withToast(farm.createSpecies, true)

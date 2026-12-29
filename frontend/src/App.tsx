@@ -8,6 +8,7 @@ import FieldHome from './modules/arbor/pages/FieldHome'
 import TreeList from './modules/arbor/pages/TreeList'
 import TreeDetail from './modules/arbor/pages/TreeDetail'
 import TreeAdd from './modules/arbor/pages/TreeAdd'
+import BatchAdd from './modules/arbor/pages/BatchAdd'
 import TreeEdit from './modules/arbor/pages/TreeEdit'
 import HealthLog from './modules/arbor/pages/HealthLog'
 import ActivityLog from './modules/arbor/pages/ActivityLog'
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="/home" element={<HomeRedirect />} />
           <Route path="/trees" element={<TreeList />} />
           <Route path="/trees/new" element={<RequireOwner><TreeAdd /></RequireOwner>} />
+          <Route path="/trees/new/batch" element={local ? <BatchAdd /> : <Navigate to="/trees/new" replace />} />
           <Route path="/trees/:code" element={<TreeDetail />} />
           <Route path="/trees/:code/edit" element={<RequireOwner><TreeEdit /></RequireOwner>} />
           <Route path="/trees/:code/health" element={<RequireEmployeeOrOwner><HealthLog /></RequireEmployeeOrOwner>} />

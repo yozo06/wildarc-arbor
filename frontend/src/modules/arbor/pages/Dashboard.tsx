@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getDashboardStats } from '../api/dashboard'
 import { getTrees } from '../api/trees'
+import { getBatches, type BatchSummary } from '../api/batches'
+import { readableDate } from '../../../core/dates'
 import { useAuthStore } from '../../../core/store/auth.store'
 import { Plus, AlertTriangle, ChevronRight } from 'lucide-react'
 import Spinner from '../../../core/components/Spinner'
@@ -27,10 +29,11 @@ export default function Dashboard() {
   const nav = useNavigate()
   const [data, setData]     = useState<any>(null)
   const [urgent, setUrgent] = useState<any[]>([])
+  const [batches, setBatches] = useState<BatchSummary[]>([])
 
   useEffect(() => {
-    Promise.all([getDashboardStats(), getTrees({ priority: 'urgent', limit: 3 })])
-      .then(([s, u]) => { setData(s); setUrgent(u.trees) })
+    Promise.all([getDashboardStats(), getTrees({ priority: 'urgent', needs_work: true, limit: 3 }), getBatches()])
+      .then(([s, u, b]) => { setData(s); setUrgent(u.trees); setBatches(b) })
   }, [])
 
   if (!data) return <Spinner label="Loading dashboard…" />
@@ -86,6 +89,7 @@ export default function Dashboard() {
           <span style={{ fontSize: 11, color: AMB }}>{stats.inProgress} in progress</span>
           <span style={{ fontSize: 11, color: FM }}>{stats.completed} done</span>
         </div>
+        {stats.dead > 0 && <p style={{ fontSize: 11, color: MUT, marginTop: 8 }}>{stats.dead} dead, not counted above</p>}
       </div>
 
       {/* Urgent items */}
@@ -111,6 +115,28 @@ export default function Dashboard() {
       )}
 
       </div>
+
+      {/* What each planting has left: tap one to see its plants */}
+      {batches.length > 0 && (
+        <div style={{ background: '#fff', borderRadius: 16, padding: 16, marginBottom: 14, border: '1px solid rgba(42,89,52,0.08)' }}>
+          <p style={{ fontSize: 11, fontWeight: 500, color: MUT, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>Batches</p>
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-8">
+          {batches.map(b => (
+            <button key={b.batch} onClick={() => nav(`/trees?batch=${encodeURIComponent(b.batch)}`)}
+              className="w-full flex items-center justify-between gap-3 text-left py-2.5 min-h-[44px]">
+              <span className="min-w-0">
+                <span className="block truncate" style={{ fontSize: 13, fontWeight: 500, color: NGT }}>{b.batch}</span>
+                {b.planting_date && <span className="block" style={{ fontSize: 11, color: MUT }}>Planted {readableDate(b.planting_date)}</span>}
+              </span>
+              <span className="flex items-center gap-1 flex-shrink-0" style={{ fontSize: 12, fontWeight: 500, color: F }}>
+                {b.alive} alive{b.dead > 0 && <span style={{ color: MUT }}>· {b.dead} dead</span>}
+                <ChevronRight size={14} color={MUT} />
+              </span>
+            </button>
+          ))}
+          </div>
+        </div>
+      )}
 
       {/* Zones breakdown */}
       {zones.length > 0 && (

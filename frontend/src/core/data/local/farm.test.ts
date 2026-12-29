@@ -164,7 +164,7 @@ describe('zones, map and dashboard', () => {
 
   it('getDashboardStats counts like the server', async () => {
     const { stats, zones } = await getDashboardStats()
-    expect(stats).toEqual({ total: 3, pending: 2, inProgress: 0, completed: 1, toCut: 1, toTrim: 1, urgent: 1 })
+    expect(stats).toEqual({ total: 3, pending: 2, inProgress: 0, completed: 1, toCut: 1, toTrim: 1, urgent: 1, dead: 0 })
     expect(zones).toHaveLength(1)
   })
 })

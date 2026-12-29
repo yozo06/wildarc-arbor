@@ -4,8 +4,10 @@ import type { Tree } from '../api/trees'
 
 // Mock navigate
 const mockNavigate = vi.fn()
+let mockQuery = new URLSearchParams()
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
+  useSearchParams: () => [mockQuery],
 }))
 
 // Mock API calls
@@ -14,6 +16,8 @@ const mockGetZones = vi.fn()
 vi.mock('../api/trees', () => ({
   getTrees: (...args: any[]) => mockGetTrees(...args),
 }))
+const mockGetBatches = vi.fn()
+vi.mock('../api/batches', () => ({ getBatches: () => mockGetBatches() }))
 vi.mock('../api/species', () => ({
   getZones: (...args: any[]) => mockGetZones(...args),
 }))
@@ -60,6 +64,8 @@ describe('TreeList Component', () => {
     vi.clearAllMocks()
     mockGetTrees.mockResolvedValue({ trees: mockTrees, total: 3 })
     mockGetZones.mockResolvedValue(mockZones)
+    mockGetBatches.mockResolvedValue([])
+    mockQuery = new URLSearchParams()
     mockIsOwner.mockReturnValue(true)
   })
 
@@ -257,6 +263,37 @@ describe('TreeList Component', () => {
       // After clearing, getTrees should be called with only { limit: 100 }
       expect(mockGetTrees).toHaveBeenCalledWith({ limit: 100 })
     })
+  })
+
+  it('opens on the batch named in the address', async () => {
+    mockQuery = new URLSearchParams({ batch: 'Pepper' })
+    mockGetBatches.mockResolvedValue([{ batch: 'Pepper', planting_date: null, total: 3, alive: 2, dead: 1 }])
+    render(<TreeList />)
+    expect(await screen.findByText('2 alive, 1 dead')).toBeInTheDocument()
+    expect(mockGetTrees).toHaveBeenCalledWith({ limit: 100, batch: 'Pepper' })
+    fireEvent.click(screen.getByText('Show all'))
+    await waitFor(() => expect(mockGetTrees).toHaveBeenLastCalledWith({ limit: 100 }))
+  })
+
+  it('asks for the next page when more trees remain', async () => {
+    const many = Array.from({ length: 100 }, (_, i) => ({ ...mockTrees[0], id: i + 1, tree_code: `C-${i + 1}` }))
+    mockGetTrees.mockResolvedValueOnce({ trees: many, total: 101 })
+      .mockResolvedValueOnce({ trees: [{ ...mockTrees[0], id: 101, tree_code: 'C-101' }], total: 101 })
+    render(<TreeList />)
+    fireEvent.click(await screen.findByText('Show 1 more'))
+    expect(await screen.findByTestId('tree-card-101')).toBeInTheDocument()
+    expect(mockGetTrees).toHaveBeenLastCalledWith({ limit: 100, page: 2 })
+  })
+
+  it('ignores a slow answer to an earlier search', async () => {
+    let slow: (r: unknown) => void = () => {}
+    mockGetTrees.mockReturnValueOnce(new Promise(r => { slow = r }))
+    render(<TreeList />)
+    fireEvent.change(screen.getByPlaceholderText('Search by tree code…'), { target: { value: 'T' } })
+    expect(await screen.findByText('3 trees')).toBeInTheDocument()
+    slow({ trees: [], total: 0 })
+    await new Promise(r => setTimeout(r))
+    expect(screen.getByText('3 trees')).toBeInTheDocument()
   })
 
   it('loads zones on mount', async () => {
