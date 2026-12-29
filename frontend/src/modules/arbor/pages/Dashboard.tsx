@@ -6,6 +6,8 @@ import { getBatches, type BatchSummary } from '../api/batches'
 import { readableDate } from '../../../core/dates'
 import { useAuthStore } from '../../../core/store/auth.store'
 import { Plus, AlertTriangle, ChevronRight } from 'lucide-react'
+import { isLocal } from '../../../core/data/mode'
+import { canDraw3d, useHomeView } from '../../../core/phone/homeView'
 import Spinner from '../../../core/components/Spinner'
 
 const F   = '#2A5934'
@@ -27,6 +29,8 @@ const STAT_CARDS = (stats: any) => [
 export default function Dashboard() {
   const { user, isOwner } = useAuthStore()
   const nav = useNavigate()
+  const { choose } = useHomeView()
+  const canSeeFarm = isLocal() && canDraw3d()
   const [data, setData]     = useState<any>(null)
   const [urgent, setUrgent] = useState<any[]>([])
   const [batches, setBatches] = useState<BatchSummary[]>([])
@@ -61,6 +65,12 @@ export default function Dashboard() {
           </button>
         )}
       </div>
+
+      {canSeeFarm && (
+        <button onClick={() => choose('farm')} className="w-full min-h-[44px] mb-3.5 rounded-2xl bg-white text-sm font-medium" style={{ color: F, border: '1px solid rgba(42,89,52,0.12)' }}>
+          Open the living farm
+        </button>
+      )}
 
       {/* Stat cards 2x2; one row of four at lg */}
       <div className="lg:!grid-cols-4 lg:!gap-4 lg:!mb-4" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>

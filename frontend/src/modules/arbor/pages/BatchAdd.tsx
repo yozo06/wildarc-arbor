@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { createBatch, getBatches, previewBatch, type BatchSummary } from '../api/batches'
 import { getSpecies, getZones } from '../api/species'
+import { useLivingFarm } from '../../../core/phone/homeView'
 import SpeciesModal from '../components/SpeciesModal'
 import ZoneModal from '../components/ZoneModal'
 
@@ -20,6 +21,7 @@ const suggestPrefix = (name = '') => name.toUpperCase().replace(/[^A-Z0-9]/g, ''
 /** Many plants of one kind, added in one go. Each still gets its own code, so each can be followed alone. */
 export default function BatchAdd() {
   const nav = useNavigate()
+  const living = useLivingFarm()
   const [species, setSpecies] = useState<Species[]>([])
   const [zones, setZones] = useState<Zone[]>([])
   const [batches, setBatches] = useState<BatchSummary[]>([])
@@ -58,7 +60,8 @@ export default function BatchAdd() {
     try {
       const made = await createBatch(form)
       toast.success(made.count === 1 ? `Added ${made.first}` : `Added ${made.first} to ${made.last}`)
-      nav(`/trees?batch=${encodeURIComponent(made.batch)}`, { replace: true })
+      // On the living farm the next thing is to say where they stand.
+      nav(living ? `/home?place=${encodeURIComponent(made.batch)}` : `/trees?batch=${encodeURIComponent(made.batch)}`, { replace: true })
     } catch {
       // The reason is already on screen as a toast; the form stays as typed.
     } finally { setSaving(false) }

@@ -10,6 +10,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
+        // The farm's lettering, in the two scripts it is written in, so it looks the same with no signal.
+        globPatterns: ['**/*.{js,css,html}', 'assets/baloo-2-latin-wght-*.woff2', 'assets/baloo-2-devanagari-*.woff2'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api/],
         runtimeCaching: [

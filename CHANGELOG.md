@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Arbor (phone version)**: Home is now the living farm, a small 3D island drawn from your own records. Every planting
+  stands where you tapped, in metres, on the same land as the Land Map, and the land grows as you add to it. The
+  round button is always the next job: place a planting, count it plant by plant, finish cutting or trimming, or look
+  at the pond. A phone that cannot draw it gets the earlier home, and anyone can switch between the two.
+- **Arbor (phone version)**: count a planting one plant at a time, with undo. Each plant keeps the day it was last seen
+  and what was seen. The job screens are in English and Hindi.
+- **Arbor (phone version)**: plant a mixed forest patch in layers, each plant with its own record and place, and see which
+  neighbours lived.
 - **Arbor (phone version)**: add a batch of up to 500 plants of one kind in one go, each with its own code. Home
   shows how many of each batch are alive and dead.
 - **Arbor (phone version)**: mark a tree dead with a date and a likely cause, or take the mark back. The tree keeps

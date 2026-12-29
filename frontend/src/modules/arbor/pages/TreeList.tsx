@@ -26,7 +26,7 @@ export default function TreeList() {
   const [search, setSearch] = useState('')
   const [action, setAction] = useState('all')
   const [status, setStatus] = useState('all')
-  const [zone, setZone] = useState('all')
+  const [zone, setZone] = useState(query.get('zone') || 'all')
   const [batch, setBatch] = useState(query.get('batch') || 'all')
   const [life, setLife] = useState('all')
   const [zones, setZones] = useState<any[]>([])

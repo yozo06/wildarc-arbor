@@ -97,6 +97,47 @@ export async function createBatch(data: BatchInput) {
   return { batch, count, first: codes[0], last: codes[codes.length - 1] }
 }
 
+export interface MixedPlant { common_name: string; scientific_name?: string | null; x: number; y: number }
+
+/** A planting of several kinds together, each plant at its own place. Kinds new to the farm are added to its list. */
+export async function createMixedBatch(data: { batch: string; planting_date?: string | null; plants: MixedPlant[] }) {
+  const store = await getStore()
+  const batch = String(data?.batch ?? '').trim()
+  if (!batch) fail(400, 'Give the patch a name')
+  if (!data.plants?.length) fail(400, 'Choose at least one plant')
+  if (data.plants.length > MAX_BATCH) fail(400, `Add at most ${MAX_BATCH} plants at a time`)
+  if (data.plants.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) fail(400, 'Tap the land to choose a place')
+
+  const known = new Map((await store.all<Row>('species')).map(s => [String(s.common_name).trim().toLowerCase(), s.id as number]))
+  const fresh = [...new Map(data.plants.map(p => [p.common_name.trim().toLowerCase(), p])).entries()].filter(([k]) => !known.has(k))
+  const species: Row[] = []
+  if (fresh.length) {
+    const first = await store.nextId('species', fresh.length)
+    fresh.forEach(([key, p], i) => {
+      known.set(key, first + i)
+      species.push({ id: first + i, uid: newUid(), common_name: p.common_name.trim(), scientific_name: p.scientific_name || null, description: null, fun_fact: null })
+    })
+  }
+  const codes = await codesFor(store, 'PATCH', data.plants.length)
+  const treeId = await store.nextId('trees', codes.length), logId = await store.nextId('activity', codes.length)
+  const stamp = new Date().toISOString()
+  const trees = data.plants.map((p, i) => ({
+    status: 'pending', action: 'pending', priority: 'medium', species_id: known.get(p.common_name.trim().toLowerCase()), zone_id: null,
+    planting_date: data.planting_date || null, coord_x: p.x, coord_y: p.y, tree_code: codes[i], batch, id: treeId + i,
+    uid: newUid(), added_by: 1, created_at: stamp, updated_at: stamp, completed_at: null,
+  }))
+  const activity = codes.map((tree_code, i) => ({
+    id: logId + i, uid: newUid(), tree_code, action_taken: 'tree_created', previous_status: null, new_status: 'pending',
+    notes: null, logged_at: stamp, logged_by: 1,
+  }))
+  try {
+    await store.addAll({ species, trees, activity })
+  } catch (err) {
+    rethrowStorageFull(err)
+  }
+  return { batch, count: codes.length, first: codes[0], last: codes[codes.length - 1] }
+}
+
 /** Every batch on the farm with how many of its plants are alive and dead, by name. */
 export async function getBatches(): Promise<BatchSummary[]> {
   const byName = new Map<string, Row[]>()

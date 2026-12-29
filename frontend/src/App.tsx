@@ -1,3 +1,4 @@
+import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './core/store/auth.store'
 import Layout from './core/components/Layout'
@@ -20,6 +21,18 @@ import { isLocal } from './core/data/mode'
 import Welcome from './core/pages/Welcome'
 import Spinner from './core/components/Spinner'
 import { useFarmStatus } from './core/phone/useFarmStatus'
+import { useHomeView, useLivingFarm } from './core/phone/homeView'
+
+// The 3D farm is by far the heaviest screen, so it is fetched only when it is shown.
+const LivingFarm = lazy(() => import('./modules/arbor/pages/LivingFarm'))
+
+/** If the 3D farm cannot be fetched or drawn, the simple home takes its place. */
+class FarmGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch() { useHomeView.getState().giveUp() }
+  render() { return this.state.failed ? null : this.props.children }
+}
 
 function RequireAuth({ children }: { children: JSX.Element }) {
   const { user, token } = useAuthStore()
@@ -44,8 +57,12 @@ function RequireEmployeeOrOwner({ children }: { children: JSX.Element }) {
 // The phone version shows the welcome screen until a farm is started, opened or the sample is loaded.
 function PhoneHome() {
   const farm = useFarmStatus()
+  const living = useLivingFarm()
   if (!farm) return <Spinner label="Opening your farm…" />
   if (!farm.started) return <Navigate to="/welcome" replace />
+  if (living) {
+    return <FarmGuard><Suspense fallback={<Spinner label="Opening your farm…" />}><LivingFarm version={farm.version} /></Suspense></FarmGuard>
+  }
   return <Dashboard key={farm.version} />
 }
 

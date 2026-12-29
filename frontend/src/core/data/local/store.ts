@@ -29,6 +29,8 @@ export interface LocalStore {
   nextId(s: StoreName, count?: number): Promise<number>
   /** Adds new records across stores in one go: all of them, or none if any fails or its key is taken. */
   addAll(data: Partial<Record<StoreName, unknown[]>>): Promise<void>
+  /** Writes records over whatever has their keys, in one go: all of them, or none if any fails. */
+  putAll(data: Partial<Record<StoreName, unknown[]>>): Promise<void>
   replaceAll(data: Partial<Record<StoreName, unknown[]>>): Promise<void>
 }
 
@@ -85,6 +87,12 @@ export function createMemoryStore(): LocalStore {
       if (taken) throw new Error(`${taken.s} already has ${taken.key}`)
       for (const r of rows) map(r.s).set(r.key, structuredClone(r.value))
     },
+    async putAll(data) {
+      checkKeys(data)
+      for (const [s, rows] of Object.entries(data) as Array<[StoreName, unknown[]]>) {
+        for (const row of rows) map(s).set(keyOf(s, row), structuredClone(row))
+      }
+    },
     async replaceAll(data) {
       checkKeys(data)
       const fresh = (Object.entries(data) as Array<[StoreName, unknown[]]>)
@@ -124,6 +132,14 @@ function createIndexedDbStore(db: IDBPDatabase): LocalStore {
       // One transaction: a taken key or a full phone fails one add, and the browser takes the others back out.
       const tx = db.transaction(names, 'readwrite')
       await Promise.all([...names.flatMap(s => data[s]!.map(row => tx.objectStore(s).add(row))), tx.done])
+      void requestPersistence()
+    },
+    async putAll(data) {
+      checkKeys(data)
+      const names = Object.keys(data) as StoreName[]
+      if (!names.length) return
+      const tx = db.transaction(names, 'readwrite')
+      await Promise.all([...names.flatMap(s => data[s]!.map(row => tx.objectStore(s).put(row))), tx.done])
       void requestPersistence()
     },
     async replaceAll(data) {

@@ -8,3 +8,4 @@ const notOnServer = async (): Promise<never> => { throw new Error('Not available
 export const createBatch = isLocal() ? local.createBatch : notOnServer
 export const previewBatch = isLocal() ? local.previewBatch : notOnServer
 export const getBatches = isLocal() ? local.getBatches : async () => []
+export const createMixedBatch = isLocal() ? local.createMixedBatch : notOnServer
