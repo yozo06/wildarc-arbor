@@ -85,7 +85,9 @@ export default function MapView() {
                   ].filter(Boolean).join(' · ')}
                 </p>
               </div>
-              <ActionBadge action={selected.action} />
+              {selected.life_state === 'dead'
+                ? <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-700 text-white">Dead</span>
+                : <ActionBadge action={selected.action} />}
             </div>
             <div className="flex gap-2 mt-3">
               <button onClick={() => nav(`/trees/${selected.tree_code}`)} className="flex-1 bg-brand-forest text-white text-sm font-medium py-2 rounded-xl">View Tree</button>

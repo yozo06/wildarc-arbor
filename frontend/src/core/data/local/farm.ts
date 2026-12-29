@@ -24,6 +24,12 @@ const upper = (code: string) => String(code).trim().toUpperCase()
 const byText = (key: string) => (a: Row, b: Row) => String(a[key] ?? '').localeCompare(String(b[key] ?? ''))
 const byCode = (a: Row, b: Row) => (a.tree_code < b.tree_code ? -1 : a.tree_code > b.tree_code ? 1 : 0)
 
+/** Trees saved before Arbor had a dead mark carry no life_state, and are alive. */
+export const isDead = (t: Row): boolean => t.life_state === 'dead'
+
+/** A dead tree is no longer something to look after, unless the job is to cut it down. */
+const needsWork = (t: Row): boolean => !isDead(t) || t.action === 'cut'
+
 function pick(data: Row | undefined, fields: string[]): Row {
   const out: Row = {}
   for (const f of fields) if (data && data[f] !== undefined) out[f] = data[f]
@@ -45,7 +51,7 @@ export function coerceTreeInput(data: Row): Row {
   return out
 }
 
-function checkChoices(row: Row) {
+export function checkChoices(row: Row) {
   if (row.action != null && !ACTIONS.includes(row.action)) fail(400, `Unknown action: ${row.action}`)
   if (row.priority != null && !PRIORITIES.includes(row.priority)) fail(400, `Unknown priority: ${row.priority}`)
   if (row.status != null && !STATUSES.includes(row.status)) fail(400, `Unknown status: ${row.status}`)
@@ -68,7 +74,7 @@ export async function logActivity(store: LocalStore, row: Row): Promise<Row> {
   return entry
 }
 
-async function findTree(store: LocalStore, code: string): Promise<Row> {
+export async function findTree(store: LocalStore, code: string): Promise<Row> {
   return (await store.get<Row>('trees', upper(code))) ?? fail(404, 'Tree not found')
 }
 
@@ -91,6 +97,7 @@ function listRow(t: Row, species?: Row, zone?: Row): Row {
     id: t.id, tree_code: t.tree_code, custom_common_name: t.custom_common_name ?? null,
     health_score: t.health_score ?? null, action: t.action ?? null, status: t.status ?? null,
     priority: t.priority ?? null, coord_x: t.coord_x ?? null, coord_y: t.coord_y ?? null, updated_at: t.updated_at,
+    life_state: isDead(t) ? 'dead' : 'alive', batch: t.batch ?? null,
     species: species
       ? { common_name: species.common_name, scientific_name: species.scientific_name ?? null, ecosystem_roles: species.ecosystem_roles ?? null }
       : null,
@@ -106,6 +113,9 @@ export async function getTrees(params: Row = {}) {
   if (params.zone) rows = rows.filter(t => t.zone_id === Number(params.zone))
   for (const f of ['action', 'status', 'priority']) if (params[f]) rows = rows.filter(t => t[f] === params[f])
   if (params.assigned_to) rows = rows.filter(t => t.assigned_to === Number(params.assigned_to))
+  if (params.batch) rows = rows.filter(t => t.batch === params.batch)
+  if (params.life) rows = rows.filter(t => isDead(t) === (params.life === 'dead'))
+  if (params.needs_work) rows = rows.filter(needsWork)
   if (params.search) rows = rows.filter(t => t.tree_code.includes(upper(params.search)))
   rows.sort(byCode)
   const page = Number(params.page) || 1
@@ -238,7 +248,7 @@ export async function getZones() {
   const store = await getStore()
   const [zones, trees] = await Promise.all([store.all<Row>('zones'), store.all<Row>('trees')])
   return zones.sort(byText('zone_code')).map(z => {
-    const inZone = trees.filter(t => t.zone_id === z.id)
+    const inZone = trees.filter(t => t.zone_id === z.id && !isDead(t))
     return {
       id: z.id, zone_code: z.zone_code, zone_name: z.zone_name, project_id: null,
       total_trees: inZone.length, completed: inZone.filter(t => t.status === 'completed').length,
@@ -261,22 +271,24 @@ export async function getMapTrees() {
     id: t.id, tree_code: t.tree_code, action: t.action ?? null, coord_x: t.coord_x ?? null, coord_y: t.coord_y ?? null,
     display_name: t.custom_common_name || species.get(t.species_id)?.common_name || t.tree_code,
     zone_code: zones.get(t.zone_id)?.zone_code ?? null, health_score: t.health_score ?? null,
-    height_m: t.height_m ?? null, status: t.status ?? null,
+    height_m: t.height_m ?? null, status: t.status ?? null, life_state: isDead(t) ? 'dead' : 'alive',
   }))
 }
 
 export async function getDashboardStats() {
   const trees = await (await getStore()).all<Row>('trees')
-  const count = (pred: (t: Row) => boolean) => trees.filter(pred).length
+  const living = trees.filter(t => !isDead(t))
+  const count = (rows: Row[], pred: (t: Row) => boolean) => rows.filter(pred).length
   return {
     stats: {
-      total: trees.length,
-      pending: count(t => t.status === 'pending'),
-      inProgress: count(t => t.status === 'in_progress'),
-      completed: count(t => t.status === 'completed'),
-      toCut: count(t => t.action === 'cut'),
-      toTrim: count(t => t.action === 'trim'),
-      urgent: count(t => t.priority === 'urgent'),
+      total: living.length,
+      pending: count(living, t => t.status === 'pending'),
+      inProgress: count(living, t => t.status === 'in_progress'),
+      completed: count(living, t => t.status === 'completed'),
+      toCut: count(trees, t => t.action === 'cut'),
+      toTrim: count(living, t => t.action === 'trim'),
+      urgent: count(trees, t => t.priority === 'urgent' && needsWork(t)),
+      dead: trees.length - living.length,
     },
     zones: await getZones(),
   }

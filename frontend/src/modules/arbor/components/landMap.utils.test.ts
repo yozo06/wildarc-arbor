@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildLegend, convexHull, fitView, getBounds, niceScale, parseBoundary, plotTrees, type MapTree } from './landMap.utils'
+import { buildLegend, convexHull, fitView, getBounds, keyFor, niceScale, parseBoundary, plotTrees, type MapTree } from './landMap.utils'
 
 const tree = (o: Partial<MapTree>): MapTree => ({ id: 1, tree_code: 'A-001', action: 'keep', ...o })
 
@@ -65,5 +65,21 @@ describe('zone shapes', () => {
 describe('niceScale', () => {
   it('picks a round length that fits', () => {
     expect(niceScale(2, 120)).toEqual({ metres: 50, px: 100 })
+  })
+})
+
+describe('dead trees', () => {
+  it('are one group of their own in every colour mode, and leave the others out of their counts', () => {
+    const trees = [
+      tree({ id: 1, display_name: 'Mango', health_score: 8, zone_code: 'A' }),
+      tree({ id: 2, display_name: 'Mango', health_score: 8, zone_code: 'A', life_state: 'dead' }),
+    ]
+    for (const mode of ['action', 'health', 'zone', 'species'] as const) {
+      const legend = buildLegend(trees, mode)
+      expect(legend.map(l => l.count)).toEqual([1, 1])
+      expect(legend[1].label).toBe('Dead')
+      expect(keyFor(trees[1], mode)).toBe(legend[1].key)
+      expect(keyFor(trees[0], mode)).toBe(legend[0].key)
+    }
   })
 })

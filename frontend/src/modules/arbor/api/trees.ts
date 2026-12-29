@@ -13,6 +13,9 @@ export interface Tree {
   action_notes?: string; public_notes?: string; decision_factors?: Record<string, any>
   planting_date?: string; completed_at?: string; updated_at: string
   assigned_to?: number
+  /** The phone version only. Missing means alive. */
+  life_state?: 'alive' | 'dead'; found_dead_on?: string | null; death_cause?: string | null
+  batch?: string | null
 }
 
 const serverGetPublicTree = (code: string) => client.get(`/trees/${code}/public`).then((r: any) => r.data)
@@ -51,3 +54,8 @@ export const getPhotos = isLocal() ? local.getPhotos : serverGetPhotos
 export const uploadPhoto = isLocal() ? local.uploadPhoto : serverUploadPhoto
 export const getContributors = isLocal() ? local.getContributors : serverGetContributors
 export const addContributor = isLocal() ? local.addContributor : serverAddContributor
+
+// The phone version only: the server's tables have no columns for these yet, so its screens do not offer them.
+const notOnServer = async (): Promise<never> => { throw new Error('Not available in the server version') }
+export const markDead = isLocal() ? local.markDead : notOnServer
+export const markAlive = isLocal() ? local.markAlive : notOnServer

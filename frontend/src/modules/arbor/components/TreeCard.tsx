@@ -12,9 +12,10 @@ function healthColor(score: number): string {
 export default function TreeCard({ tree }: { tree: Tree }) {
   const nav = useNavigate()
   const name = tree.custom_common_name || (tree.species as any)?.common_name || 'Unknown'
-  const score = tree.health_score
+  const dead = tree.life_state === 'dead'
+  const score = dead ? null : tree.health_score
   return (
-    <div className="bg-white rounded-[14px] p-4 border border-brand-night/8 active:scale-95 transition-transform cursor-pointer lg:hover:border-brand-night/20 lg:hover:shadow-sm"
+    <div className={`${dead ? 'bg-gray-100' : 'bg-white'} rounded-[14px] p-4 border border-brand-night/8 active:scale-95 transition-transform cursor-pointer lg:hover:border-brand-night/20 lg:hover:shadow-sm`}
       onClick={() => nav(`/trees/${tree.tree_code}`)}>
 
       {/* ── Top row: code + action badge ── */}
@@ -23,7 +24,9 @@ export default function TreeCard({ tree }: { tree: Tree }) {
           <StatusDot status={tree.status} />
           <span className="text-[10px] font-mono text-brand-muted">{tree.tree_code}</span>
         </div>
-        <ActionBadge action={tree.action} />
+        {dead
+          ? <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-gray-700 text-white">Dead</span>
+          : <ActionBadge action={tree.action} />}
       </div>
 
       {/* ── Name + species ── */}

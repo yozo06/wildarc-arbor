@@ -38,7 +38,7 @@ const TreeLayer = memo(function TreeLayer({ pts, k, mode, colors, selectedId, sh
               stroke={INK} strokeOpacity={selected ? 1 : 0.6} strokeWidth={selected ? 2 : 1}
               vectorEffect="non-scaling-stroke"
               role="button" tabIndex={0} className="cursor-pointer"
-              aria-label={`${t.tree_code}${t.display_name ? `, ${t.display_name}` : ''}, action ${t.action}`}
+              aria-label={`${t.tree_code}${t.display_name ? `, ${t.display_name}` : ''}, ${t.life_state === 'dead' ? 'dead' : `action ${t.action}`}`}
               onClick={e => { e.stopPropagation(); onPick(t) }}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(t) } }}
             />
