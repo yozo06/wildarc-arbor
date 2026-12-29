@@ -20,11 +20,13 @@ beforeEach(() => resetStoreForTests(createMemoryStore()))
 
 describe('the sample farm file', () => {
   const data = validateFarmData(sample)
+  // Trees added one by one. The rest came in two batches, one placed on the land and one still waiting.
+  const loose = data.trees.filter(t => !t.batch)
 
   it('is a valid farm file of the expected size', () => {
-    expect(data.trees).toHaveLength(40)
+    expect(data.trees).toHaveLength(72)
     expect(data.zones).toHaveLength(5)
-    expect(data.species).toHaveLength(12)
+    expect(data.species).toHaveLength(14)
     expect(data.health).toHaveLength(15)
     expect(data.activity).toHaveLength(20)
     expect(data.photos).toEqual([])
@@ -33,7 +35,7 @@ describe('the sample farm file', () => {
   it('is labelled as made up', () => {
     expect(data.farm.name).toBe('Sample Food Forest')
     const zoneCode = new Map(data.zones.map(z => [z.id, z.zone_code]))
-    for (const t of data.trees) expect(t.tree_code.startsWith(`${zoneCode.get(t.zone_id)}-`)).toBe(true)
+    for (const t of loose) expect(t.tree_code.startsWith(`${zoneCode.get(t.zone_id)}-`)).toBe(true)
   })
 
   it('gives a named tree the species its name says', () => {
@@ -45,11 +47,11 @@ describe('the sample farm file', () => {
 
   it('puts every tree inside its zone', () => {
     const outline = new Map(data.zones.map(z => [z.id, z.boundary_coords as Pt[]]))
-    for (const t of data.trees) expect(inside([t.coord_x, t.coord_y], outline.get(t.zone_id)!)).toBe(true)
+    for (const t of loose) expect(inside([t.coord_x, t.coord_y], outline.get(t.zone_id)!)).toBe(true)
   })
 
   it('uses only the choices the screens offer', () => {
-    for (const t of data.trees) {
+    for (const t of loose) {
       expect(['pending', 'cut', 'trim', 'keep', 'monitor', 'treat', 'replant']).toContain(t.action)
       expect(['pending', 'in_progress', 'completed', 'on_hold']).toContain(t.status)
       expect(['low', 'medium', 'high', 'urgent']).toContain(t.priority)
@@ -66,8 +68,9 @@ describe('loading and clearing', () => {
     expect(await readMeta('farmName')).toBe('Sample Food Forest')
     expect(await readMeta('lastSavedAt')).toBeUndefined()
     const trees = await getMapTrees()
-    expect(trees).toHaveLength(40)
-    expect(trees.every((t: any) => t.coord_x !== null && t.coord_y !== null && t.zone_code)).toBe(true)
+    expect(trees).toHaveLength(72)
+    expect(trees.filter((t: any) => t.coord_x === null).every((t: any) => t.tree_code.startsWith('PEPP-'))).toBe(true)
+    expect(trees.filter((t: any) => t.coord_x !== null)).toHaveLength(64)
     expect((await getZones()).reduce((n: number, z: any) => n + z.total_trees, 0)).toBe(40)
   })
 
@@ -85,7 +88,7 @@ describe('loading and clearing', () => {
     await loadSampleFarm()
     const t = await createTree({ tree_code: 'NEW-001' })
     const ids = (await (await getStore()).all<any>('trees')).map(r => r.id)
-    expect(t.id).toBe(41)
+    expect(t.id).toBe(73)
     expect(new Set(ids).size).toBe(ids.length)
   })
 })

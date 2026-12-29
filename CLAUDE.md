@@ -75,6 +75,18 @@ CI runs exactly these checks (without `npm run dev`) on every pull request and p
   (`docs/superpowers/plans/2026-11-13-arbor-phone-first.md`, Appendix A) so screens never need to know.
 - **The farm file is forever.** `farm.json` carries `format: "arbor-farm"` and `version: 1`. Every later
   Arbor must still open version 1; add a version, never change the meaning of an old one.
+- **Batches and dead marks are phone version only.** They are optional fields on a tree: `batch`, `life_state`
+  (`alive` or `dead`; missing means alive), `found_dead_on` and `death_cause`. They fit farm file version 1, because
+  files without them read as before. Change `life_state` only through `core/data/local/life.ts`, which also writes the
+  log. The server's tables have no such columns, so its build hides these screens.
+- **Counts and places.** `counted_on` and `count_result` (`alive` or `unsure`) are optional tree fields, written only by
+  `countPlants` and `undoCount` in `life.ts`. Where a plant stands is `coord_x` (east) and `coord_y` (north) in metres,
+  shared by the Land Map and the living farm. The shed, the pond and the looks at its water are `land` and
+  `pondChecks` in the farm file, both optional, kept in the phone's meta store.
+- **The living farm only draws.** `frontend/src/modules/arbor/farm/`: `beds.ts` (plantings and jobs), `land.ts` (metres
+  to picture) and `kinds.ts` are plain functions with tests. `scene.ts` and `models.ts` are three.js and know nothing
+  of records. `pages/LivingFarm.tsx` joins them. Nothing on the land is made up: a planting nobody has placed waits
+  on the bench in front. jsdom has no WebGL, so tests swap `scene.ts` out; look at drawing changes in a browser.
 - **jsdom cannot read or copy a `Blob`.** Photos are stored as bytes with their type, and the canvas work that
   shrinks them is swapped out in tests (`setImageShrinker`). Check photo changes in a real browser.
 - **The sample farm is generated.** Edit `frontend/scripts/make-sample-farm.mjs` and run it; never hand-edit

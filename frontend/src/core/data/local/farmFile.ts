@@ -2,6 +2,8 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import { getStore, writeMeta, type StoreName } from './store'
 import { fail } from './errors'
 import { getOwner, type LocalOwner } from './owner'
+import { cleanLand, cleanPondChecks, type Land, type PondCheck } from './farmView'
+import { localDate } from '../../dates'
 
 // The farm file: one zip holding farm.json and every photo as a JPEG under photos/. It is the one thing people
 // keep, so it carries a version number, and every later Arbor must still open version 1.
@@ -37,6 +39,9 @@ export interface FarmData {
   health: Row[]
   activity: Row[]
   photos: FarmPhoto[]
+  /** Where the shed and the pond stand, and looks at the water. Files saved before these existed have neither. */
+  land?: Land
+  pondChecks?: PondCheck[]
 }
 
 const RECORDS = ['species', 'zones', 'trees', 'health', 'activity'] as const
@@ -65,13 +70,9 @@ export function validateFarmData(json: unknown): FarmData {
   return {
     ...(d as FarmData),
     farm: { name: typeof d.farm?.name === 'string' ? d.farm.name : 'My farm' },
+    land: cleanLand(d.land),
+    pondChecks: cleanPondChecks(d.pondChecks),
   }
-}
-
-/** YYYY-MM-DD in the person's own time zone, for file names they will recognise. */
-function localDate(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
 /**
@@ -85,6 +86,8 @@ export async function exportFarm(now = new Date()): Promise<{ blob: Blob; bytes:
   data.farm = { name: (await store.get<Row>('meta', 'farmName'))?.value ?? 'My farm' }
   data.owner = await getOwner()
   for (const s of RECORDS) data[s] = await store.all<Row>(s)
+  data.land = cleanLand((await store.get<Row>('meta', 'land'))?.value)
+  data.pondChecks = cleanPondChecks((await store.get<Row>('meta', 'pondChecks'))?.value)
 
   const files: Zippable = {}
   data.photos = (await store.all<Row>('photos')).map(({ bytes, ...photo }) => {
@@ -146,6 +149,8 @@ export async function replaceFarm(
     { key: 'farmName', value: data.farm.name },
     { key: 'startedAt', value: flags.startedAt },
     { key: 'sample', value: flags.sample },
+    { key: 'land', value: cleanLand(data.land) },
+    { key: 'pondChecks', value: cleanPondChecks(data.pondChecks) },
     ...(flags.lastSavedAt ? [{ key: 'lastSavedAt', value: flags.lastSavedAt }] : []),
   ]
   await (await getStore()).replaceAll(replacement)

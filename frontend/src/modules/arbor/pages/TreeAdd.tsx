@@ -4,11 +4,12 @@ import { createTree } from '../api/trees'
 import { getSpecies, getZones } from '../api/species'
 import { getUsers } from '../../../settings/api/users'
 import toast from 'react-hot-toast'
-import { ArrowLeft, Plus } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Plus } from 'lucide-react'
 import SpeciesModal from '../components/SpeciesModal'
 import ZoneModal from '../components/ZoneModal'
 import MapPicker from '../components/MapPicker'
 import { getMapTrees } from '../api/map'
+import { isLocal } from '../../../core/data/mode'
 
 export default function TreeAdd() {
   const nav = useNavigate()
@@ -50,6 +51,16 @@ export default function TreeAdd() {
     <div className="px-4 pt-12 pb-8 lg:px-0 lg:pt-0 lg:pb-0 lg:max-w-3xl lg:mx-auto">
       <button onClick={() => nav(-1)} className="mb-4 flex items-center gap-1 text-gray-500"><ArrowLeft size={16} /> Back</button>
       <h1 className="text-2xl font-bold text-gray-800 mb-6">Add New Tree</h1>
+      {isLocal() && (
+        <button type="button" onClick={() => nav('/trees/new/batch', { replace: true })}
+          className="w-full flex items-center justify-between gap-3 text-left bg-forest-50 border border-forest-100 rounded-2xl px-4 py-3 mb-5">
+          <span>
+            <span className="block text-sm font-semibold text-forest-700">Add many at once</span>
+            <span className="block text-xs text-gray-500 mt-0.5">For a row or a bed of the same plant</span>
+          </span>
+          <ChevronRight size={18} className="text-forest-600 flex-shrink-0" />
+        </button>
+      )}
       <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-5 lg:space-y-0 lg:items-start">
         <Field label="Tree Code *" k="tree_code" form={form} onChange={set('tree_code')} placeholder="e.g. T-042" />
         <div>

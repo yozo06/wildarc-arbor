@@ -2,10 +2,11 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import BottomNav from './BottomNav'
 import SideNav from './SideNav'
-import { isFullWidthPath } from './nav'
+import { isFullWidthPath, isHomePath } from './nav'
 import { useAuthStore } from '../store/auth.store'
 import { isLocal } from '../data/mode'
 import PhoneBanners from './PhoneBanners'
+import { useLivingFarm } from '../phone/homeView'
 
 // The app shell. Below 1024px it is the phone column with the bottom tab bar. From 1024px up the sidebar
 // takes the left edge and the page sits beside it in a centred column, or across the whole area when its
@@ -19,7 +20,9 @@ const TABS_RESERVE = 'pb-[calc(57px+env(safe-area-inset-bottom,0px))]'
 
 export default function Layout() {
   const { user } = useAuthStore()
-  const full = isFullWidthPath(useLocation().pathname)
+  const { pathname } = useLocation()
+  const farmHome = useLivingFarm() && isHomePath(pathname)
+  const full = farmHome || isFullWidthPath(pathname)
   return (
     <div className={`${full ? 'h-[100dvh]' : 'min-h-screen'} bg-brand-offwhite flex flex-col max-w-md mx-auto border-x border-brand-night/10 relative lg:max-w-none lg:mx-0 lg:border-x-0 lg:pl-60`}>
       <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
@@ -28,7 +31,7 @@ export default function Layout() {
         {isLocal() && <div className={full ? 'shrink-0 lg:px-6 lg:bg-white lg:[&>*]:mb-4' : `${COLUMN} lg:w-full`}><PhoneBanners /></div>}
         <div data-testid="shell-content" data-width={full ? 'full' : 'column'} className={full ? 'flex-1 min-h-0' : `${COLUMN} lg:py-6`}><Outlet /></div>
       </main>
-      {user && <BottomNav />}
+      {user && <BottomNav gap={farmHome} />}
     </div>
   )
 }

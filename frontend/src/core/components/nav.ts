@@ -33,3 +33,5 @@ export const FULL_WIDTH_PATHS = ['/map']
 
 export const isFullWidthPath = (pathname: string): boolean =>
   FULL_WIDTH_PATHS.includes(pathname.replace(/\/+$/, '') || '/')
+
+export const isHomePath = (pathname: string): boolean => pathname.replace(/\/+$/, '') === '/home'

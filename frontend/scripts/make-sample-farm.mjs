@@ -26,6 +26,7 @@ const species = [
   ['Banana', 'Musa acuminata'], ['Papaya', 'Carica papaya'], ['Guava', 'Psidium guajava'],
   ['Moringa', 'Moringa oleifera'], ['Neem', 'Azadirachta indica'], ['Tamarind', 'Tamarindus indica'],
   ['Jamun', 'Syzygium cumini'], ['Custard apple', 'Annona squamosa'], ['Gliricidia', 'Gliricidia sepium'],
+  ['Cardamom', 'Elettaria cardamomum'], ['Black pepper', 'Piper nigrum'],
 ].map(([common_name, scientific_name], i) => ({
   id: i + 1, uid: `sample-species-${i + 1}`, common_name, scientific_name, description: null, fun_fact: null,
 }))
@@ -108,10 +109,25 @@ const activity = Array.from({ length: 20 }, (_, i) => {
   }
 })
 
+// Two plantings added as batches: one standing in its rows, one still waiting to be placed on the land.
+const batches = [['Cardamom, June', 'CARD', 'Cardamom', 24, 6, 2, [20, 14]], ['New pepper', 'PEPP', 'Black pepper', 8, 4, 3, null]]
+for (const [batch, prefix, kind, count, perRow, apart, middle] of batches) {
+  for (let i = 0; i < count; i++) {
+    const row = Math.floor(i / perRow), col = row % 2 ? perRow - 1 - (i % perRow) : i % perRow
+    trees.push({
+      id: trees.length + 1, uid: `sample-tree-${trees.length + 1}`, tree_code: `${prefix}-${String(i + 1).padStart(3, '0')}`,
+      species_id: sp(kind), zone_id: null, batch, action: 'pending', status: 'pending', priority: 'medium',
+      coord_x: middle && middle[0] + (col - (perRow - 1) / 2) * apart, coord_y: middle && middle[1] + ((count / perRow - 1) / 2 - row) * apart,
+      planting_date: '2026-06-14', added_by: 1, created_at: day(20), updated_at: day(20), completed_at: null,
+    })
+  }
+}
+
 const farm = {
   format: 'arbor-farm', version: 1, savedAt: day(41), farm: { name: 'Sample Food Forest' },
   owner: { id: 1, name: 'You', email: '', role: 'owner', phone: null, bio: null, is_active: true, created_at: day(0) },
   species, zones, trees, health, activity, photos: [],
+  land: { shed: { x: 31, y: 60 }, pond: { x: 50, y: 46 } }, pondChecks: [],
 }
 
 writeFileSync(OUT, JSON.stringify(farm, null, 1) + '\n')

@@ -42,9 +42,12 @@ something you carry into the field, not a spreadsheet you fill in afterwards.
 
 A few things people use it for: taking a tree inventory from scratch; doing the rounds and logging
 a health score or a bit of work done, with a photo; finding every tree that needs attention this
-week; and seeing how diverse a planting really is. One grower can run the whole thing from a single
-phone — the server version adds sign-in so field workers log from their own phones while the owner
-keeps the farm.
+week; and seeing how diverse a planting really is. A bed of a hundred seedlings goes in as one batch, and a
+plant that dies is marked dead with a date and a cause, so you can see how much of each planting is left. Home
+is the farm itself, drawn in 3D from those records: tap the land to say where each planting stands, and press the
+round button for the next job. One
+grower can run the whole thing from a single phone — the server version adds sign-in so field workers log from
+their own phones while the owner keeps the farm.
 
 ## Install it
 

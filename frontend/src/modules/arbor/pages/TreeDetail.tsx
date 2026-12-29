@@ -3,9 +3,11 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { getTree, updateTree, getPhotos, uploadPhoto, getActivity } from '../api/trees'
 import { useAuthStore } from '../../../core/store/auth.store'
 import { ActionBadge, PriorityBadge, StatusDot } from '../components/ActionBadge'
+import LifeCard from '../components/LifeCard'
+import { isLocal } from '../../../core/data/mode'
 import Spinner from '../../../core/components/Spinner'
 import toast from 'react-hot-toast'
-import { ArrowLeft, Camera, Activity, Edit2, CheckCircle2, MapPin, Calendar, Ruler } from 'lucide-react'
+import { ArrowLeft, Camera, Activity, Edit2, CheckCircle2, Layers, MapPin, Calendar, Ruler } from 'lucide-react'
 
 const STATUSES = ['pending', 'in_progress', 'completed', 'on_hold']
 
@@ -34,6 +36,12 @@ export default function TreeDetail() {
     } catch { }
   }
 
+  // A dead mark changes the tree's record and adds to its log, so both are shown afresh.
+  const lifeChanged = async (next: any) => {
+    setTree((t: any) => ({ ...t, life_state: next.life_state, found_dead_on: next.found_dead_on, death_cause: next.death_cause }))
+    setLogs(await getActivity(code!))
+  }
+
   const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file || !code) return
@@ -49,6 +57,7 @@ export default function TreeDetail() {
   if (!tree) return <div className="p-6 text-center text-gray-400">Tree not found</div>
 
   const name = tree.custom_common_name || tree.species?.common_name || 'Unknown Tree'
+  const dead = tree.life_state === 'dead'
   const isMyTree = tree.assigned_to === user?.id || isOwner()
   const coverImage = photos.length > 0 ? photos[0].photo_url : tree.species?.image_url || 'https://images.unsplash.com/photo-1542273917363-3b1817f69a2d?auto=format&fit=crop&q=80&w=600'
 
@@ -102,16 +111,23 @@ export default function TreeDetail() {
               <span className="text-[13px] font-bold text-gray-700">{tree.land_zones.zone_name}</span>
             </div>
           )}
-          <PriorityBadge p={tree.priority} />
+          {tree.batch && (
+            <button onClick={() => nav(`/trees?batch=${encodeURIComponent(tree.batch)}`)}
+              className="bg-white px-3.5 py-2.5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-2 max-w-full">
+              <Layers size={14} className="text-gray-400 flex-shrink-0" />
+              <span className="text-[13px] font-bold text-gray-700 truncate">{tree.batch}</span>
+            </button>
+          )}
+          {!dead && <PriorityBadge p={tree.priority} />}
         </div>
 
         {/* Health & Metrics Grid: left column at lg, between progress and operations below lg */}
         <div className="order-2 grid grid-cols-2 gap-4 lg:col-start-1 lg:row-start-3 lg:gap-3 xl:gap-4">
           <div className="bg-white rounded-[2rem] p-6 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] border border-gray-100/30 flex flex-col justify-center items-center text-center">
             <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 transition-colors border border-gray-100/50 bg-gray-50">
-              <Activity size={24} className={tree.health_score < 4 ? 'text-red-500' : tree.health_score < 7 ? 'text-amber-500' : 'text-forest-500'} />
+              <Activity size={24} className={tree.health_score == null ? 'text-gray-300' : tree.health_score < 4 ? 'text-red-500' : tree.health_score < 7 ? 'text-amber-500' : 'text-forest-500'} />
             </div>
-            <p className="text-4xl font-display font-bold text-gray-900 tracking-tight mb-0.5">{tree.health_score}<span className="text-2xl text-gray-300 font-medium">/10</span></p>
+            <p className="text-4xl font-display font-bold text-gray-900 tracking-tight mb-0.5">{tree.health_score ?? '--'}<span className="text-2xl text-gray-300 font-medium">/10</span></p>
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Health Score</p>
           </div>
 
@@ -139,7 +155,7 @@ export default function TreeDetail() {
         )}
 
         {/* Status Update Block */}
-        {isMyTree && tree.status !== 'completed' && (
+        {isMyTree && !dead && tree.status !== 'completed' && (
           <div className="order-1 bg-white rounded-[2rem] p-6 shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] border border-gray-100/30">
             <p className="text-[11px] font-display font-bold text-gray-400 uppercase tracking-widest mb-4">Update Progress</p>
             <div className="grid grid-cols-2 gap-3 mb-4">
@@ -195,6 +211,8 @@ export default function TreeDetail() {
             </div>
           </div>
         )}
+
+        {isLocal() && isMyTree && <LifeCard tree={tree} onChange={lifeChanged} />}
 
         {/* Photo Gallery */}
         {photos.length > 0 && (

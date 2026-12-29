@@ -25,7 +25,12 @@ export interface LocalStore {
   remove(s: StoreName, key: Key): Promise<void>
   /** One tree's health entries, work log or photos, read through the by_tree index. */
   byTree<T>(s: TreeStoreName, code: string): Promise<T[]>
-  nextId(s: StoreName): Promise<number>
+  /** The next free id. With a count, reserves that many in a row and returns the first. */
+  nextId(s: StoreName, count?: number): Promise<number>
+  /** Adds new records across stores in one go: all of them, or none if any fails or its key is taken. */
+  addAll(data: Partial<Record<StoreName, unknown[]>>): Promise<void>
+  /** Writes records over whatever has their keys, in one go: all of them, or none if any fails. */
+  putAll(data: Partial<Record<StoreName, unknown[]>>): Promise<void>
   replaceAll(data: Partial<Record<StoreName, unknown[]>>): Promise<void>
 }
 
@@ -67,12 +72,26 @@ export function createMemoryStore(): LocalStore {
       return [...map(s).values()].filter(v => (v as { tree_code?: string }).tree_code === code)
         .map(v => structuredClone(v)) as T[]
     },
-    async nextId(s: StoreName) {
+    async nextId(s: StoreName, count = 1) {
       const counter = (map('meta').get(seqKey(s)) as { value: number } | undefined)?.value
       const ids = KEY_PATH[s] === 'id' ? [...map(s).keys()] : [...map(s).values()].map(v => (v as { id?: Key }).id ?? 0)
       const next = nextFrom(ids, counter)
-      map('meta').set(seqKey(s), { key: seqKey(s), value: next })
+      map('meta').set(seqKey(s), { key: seqKey(s), value: next + count - 1 })
       return next
+    },
+    async addAll(data) {
+      checkKeys(data)
+      const rows = (Object.entries(data) as Array<[StoreName, unknown[]]>)
+        .flatMap(([s, list]) => list.map(value => ({ s, key: keyOf(s, value), value })))
+      const taken = rows.find(r => map(r.s).has(r.key))
+      if (taken) throw new Error(`${taken.s} already has ${taken.key}`)
+      for (const r of rows) map(r.s).set(r.key, structuredClone(r.value))
+    },
+    async putAll(data) {
+      checkKeys(data)
+      for (const [s, rows] of Object.entries(data) as Array<[StoreName, unknown[]]>) {
+        for (const row of rows) map(s).set(keyOf(s, row), structuredClone(row))
+      }
     },
     async replaceAll(data) {
       checkKeys(data)
@@ -94,7 +113,7 @@ function createIndexedDbStore(db: IDBPDatabase): LocalStore {
     },
     async remove(s: StoreName, key: Key) { await db.delete(s, key) },
     async byTree<T>(s: TreeStoreName, code: string) { return (await db.getAllFromIndex(s, 'by_tree', code)) as T[] },
-    async nextId(s: StoreName) {
+    async nextId(s: StoreName, count = 1) {
       const tx = db.transaction([s, 'meta'], 'readwrite')
       // Trees are keyed by their code, but still carry a numeric id the screens use; count from those.
       const ids = KEY_PATH[s] === 'id'
@@ -102,9 +121,26 @@ function createIndexedDbStore(db: IDBPDatabase): LocalStore {
         : ((await tx.objectStore(s).getAll()) as Array<{ id?: Key }>).map(r => r.id ?? 0)
       const counter = ((await tx.objectStore('meta').get(seqKey(s))) as { value: number } | undefined)?.value
       const next = nextFrom(ids, counter)
-      await tx.objectStore('meta').put({ key: seqKey(s), value: next })
+      await tx.objectStore('meta').put({ key: seqKey(s), value: next + count - 1 })
       await tx.done
       return next
+    },
+    async addAll(data) {
+      checkKeys(data)
+      const names = Object.keys(data) as StoreName[]
+      if (!names.length) return
+      // One transaction: a taken key or a full phone fails one add, and the browser takes the others back out.
+      const tx = db.transaction(names, 'readwrite')
+      await Promise.all([...names.flatMap(s => data[s]!.map(row => tx.objectStore(s).add(row))), tx.done])
+      void requestPersistence()
+    },
+    async putAll(data) {
+      checkKeys(data)
+      const names = Object.keys(data) as StoreName[]
+      if (!names.length) return
+      const tx = db.transaction(names, 'readwrite')
+      await Promise.all([...names.flatMap(s => data[s]!.map(row => tx.objectStore(s).put(row))), tx.done])
+      void requestPersistence()
     },
     async replaceAll(data) {
       checkKeys(data)

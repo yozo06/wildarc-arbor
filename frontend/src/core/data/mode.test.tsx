@@ -31,7 +31,7 @@ describe('local mode', () => {
     await loadSampleFarm()
     window.history.pushState({}, '', '/home')
     render(<App />)
-    expect(await screen.findByText('22 pending')).toBeInTheDocument()
+    expect(await screen.findByText('54 pending')).toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'Clear sample' }))
     expect(await screen.findByText('0 pending')).toBeInTheDocument()
   })
